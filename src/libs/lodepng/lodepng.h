@@ -95,6 +95,22 @@ source files with custom allocators.*/
     or comment out LODEPNG_COMPILE_ALLOCATORS below*/
     #define LODEPNG_COMPILE_ALLOCATORS
 #endif
+#ifndef LODEPNG_COMPILE_ALLOCATORS
+/* Locally patched: declared here (rather than only in lodepng.c's own
+ * matching #else branch, which - being file-local - other translation
+ * units can't see) so other files that include this header - namely
+ * ../lv_lodepng.c, which frees lodepng_load_file()'s buffer itself - can
+ * see the prototype and call the actual custom allocator instead of
+ * assuming it's always lv_malloc/lv_free. Only declared here when the
+ * custom (non-built-in) allocators are in play, matching lodepng.c's own
+ * condition exactly - the built-in ones are `static` (lodepng.c-local by
+ * design) and declaring them here too would be a linkage mismatch. See
+ * pico-radio/radio/lodepng_psram_alloc.c and lv_lodepng.c's own local
+ * patch (search "Locally patched" there) for why this was needed. */
+void * lodepng_malloc(size_t size);
+void * lodepng_realloc(void * ptr, size_t new_size);
+void lodepng_free(void * ptr);
+#endif
 
 /*Disable built-in CRC function, in that case a custom implementation of
 lodepng_crc32 must be defined externally so that it can be linked in.

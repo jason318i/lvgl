@@ -149,7 +149,14 @@ static lv_result_t decoder_open(lv_image_decoder_t * decoder, lv_image_decoder_d
             error = lodepng_load_file((void *)&png_data, &png_data_size, fn);  /*Load the file*/
             if(error) {
                 if(png_data != NULL) {
-                    lv_free((void *)png_data);
+                    /* Locally patched: png_data came from lodepng_malloc()
+                     * (inside lodepng_load_file()), not lv_malloc() - freeing
+                     * it with plain lv_free() is only safe as long as the two
+                     * happen to be the same allocator, which this project's
+                     * pico-radio/radio/lodepng_psram_alloc.c override (see
+                     * pico-radio/radio/psram_heap.hpp) means they no longer
+                     * are. */
+                    lodepng_free((void *)png_data);
                 }
                 LV_LOG_WARN("error %u: %s\n", error, lodepng_error_text(error));
                 return LV_RESULT_INVALID;
@@ -167,7 +174,9 @@ static lv_result_t decoder_open(lv_image_decoder_t * decoder, lv_image_decoder_d
 
     lv_draw_buf_t * decoded = decode_png_data(png_data, png_data_size);
 
-    if(dsc->src_type == LV_IMAGE_SRC_FILE) lv_free((void *)png_data);
+    /* Locally patched: see the identical lv_free() -> lodepng_free() swap
+     * (and comment) a few lines up in the error-handling branch above. */
+    if(dsc->src_type == LV_IMAGE_SRC_FILE) lodepng_free((void *)png_data);
 
     if(!decoded) {
         LV_LOG_WARN("Error decoding PNG");
